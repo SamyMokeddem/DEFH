@@ -1,0 +1,83 @@
+#NODE ELECTROLYSER_AEC
+#PARAMETERS
+    full_capex = 1.772; // M€/MWe
+    lifetime = 25.0; // years
+    annualised_capex = full_capex * global.wacc * (1 + global.wacc)**lifetime / ((1 + global.wacc)**lifetime - 1); // M€/MWe/year
+    fom = 0.04; // % of capex per year
+    vom = 0.0; 
+    conversion_factor_electricity = 53.6; // MWh/tH2
+    recoverable_heat_loss = 0.223; // % of total input energy (electricuty + heat)
+    heat_power_ratio = 0.0; // % of total input energy that is heat
+    electricity_power_ratio = 1; // % of total input energy that is electricity
+    minimal_load = 0.30; // % of capacity
+#VARIABLES
+    internal: capacity; // MW - reference flow for sizing is electricity
+    external: electricity[T]; // MWh/h
+    external: hydrogen[T]; // kt/h
+    external: heat_in[T]; //Mw/h
+    external: heat_out[T]; //Mw/h
+    external: oxygene[T]; // kt/h
+#CONSTRAINTS
+    capacity >= 0;
+    electricity[t] >= 0;
+    hydrogen[t] >= 0;
+    heat_in[t] >= 0;
+    heat_out[t] >= 0;
+    oxygene[t] >= 0;
+
+    // load range constraints
+    electricity[t] + heat_in[t] <= capacity;
+    electricity[t] + heat_in[t] >= minimal_load * capacity;
+
+    electricity[t] == conversion_factor_electricity * hydrogen[t];
+
+    heat_in[t] == electricity[t]*(1/electricity_power_ratio - 1);
+    heat_out[t] == recoverable_heat_loss * (electricity[t] + heat_in[t]);
+
+    oxygene[t] == 8 * hydrogen[t];
+#OBJECTIVES
+    min fix_cost: global.number_years_horizon * (annualised_capex * (1 + fom)) * capacity;
+    min var_cost: (vom * (electricity[t] + heat_in[t]) );
+    max profit: oxygene[t] * global.o2_price; // M€
+
+#NODE ELECTROLYSER_PEMEC
+#PARAMETERS
+    full_capex = 2.004; // MEur/MWe
+    lifetime = 25.0; // years
+    annualised_capex = full_capex * global.wacc * (1 + global.wacc)**lifetime / ((1 + global.wacc)**lifetime - 1); // MEur/MWe/year
+    fom = 0.02; // % of capex per year
+    vom = 0.0; 
+    conversion_factor_electricity = 56.9; // MWh/tH2
+    recoverable_heat_loss = 0.265; // % of total input energy (electricuty + heat)
+    heat_power_ratio = 0.0; // % of total input energy that is heat
+    electricity_power_ratio = 1; // % of total input energy that is electricity
+    minimal_load = 0.05; // % of capacity
+#VARIABLES
+    internal: capacity; // MW - reference flow for sizing is electricity
+    external: electricity[T]; // MWh/h
+    external: hydrogen[T]; // kt/h
+    external: heat_in[T]; //Mw/h
+    external: heat_out[T]; //Mw/h
+    external: oxygene[T]; // kt/h
+#CONSTRAINTS
+    capacity >= 0;
+    electricity[t] >= 0;
+    hydrogen[t] >= 0;
+    heat_in[t] >= 0;
+    heat_out[t] >= 0;
+    oxygene[t] >= 0;
+
+    // load range constraints
+    electricity[t] + heat_in[t] <= capacity;
+    electricity[t] + heat_in[t] >= minimal_load * capacity;
+
+    electricity[t] == conversion_factor_electricity * hydrogen[t];
+
+    heat_in[t] == electricity[t]*(1/electricity_power_ratio - 1);
+    heat_out[t] == recoverable_heat_loss * (electricity[t] + heat_in[t]);
+
+    oxygene[t] == 8 * hydrogen[t];
+#OBJECTIVES
+    min fix_cost: global.number_years_horizon * (annualised_capex * (1 + fom)) * capacity;
+    min var_cost: (vom * (electricity[t] + heat_in[t]) );
+    max profit: oxygene[t] * global.o2_price; // M€

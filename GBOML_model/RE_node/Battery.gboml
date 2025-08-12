@@ -1,0 +1,67 @@
+#NODE Li_ion_battery
+#PARAMETERS
+    capex = 0.66; // M€/MWH
+    fom = 570e-6;  // M€/MW/h
+    vom = 1.91e-6; // M€/tCO2
+    lifetime = 25; // years
+    annualised_capex = capex * global.wacc / (1 - (1 + global.wacc)**(-lifetime)); // M€/t/h
+
+    yield = 0.96;
+    input_capacity = 0.5; // MW/MWh
+    output_capacity = 3; // MW/MWh 
+    daily_loss = 0.01; // % of storage capacity
+#VARIABLES
+    internal: capacity; // CO2t/hour
+
+    external: storage[T]; // MWh
+    external: input[T]; // MWh
+    external: output[T]; // MWh
+#CONSTRAINTS
+    capacity >= 0;
+    storage[t] >= 0;
+    input[t] >= 0;
+    output[t] >= 0;
+
+    storage[t] <= capacity;
+    input[t] <= input_capacity * capacity;
+    output[t] <= output_capacity * capacity;
+
+    storage[t] == (storage[t-1] * (1 - daily_loss/24)) + input[t] * yield - output[t] * yield;
+    storage[0] == 0;
+#OBJECTIVES
+    min fix_cost: global.number_years_horizon * (annualised_capex + fom) * capacity;     // M€
+    min var_cost: vom * input[t]; 
+
+#NODE NaS_battery
+#PARAMETERS
+    capex = 0.244582; // M€/MWH
+    fom = 0.015*capex;  // M€/MW/h
+    vom = 1.91e-6; // M€/tCO2
+    lifetime = 24; // years
+    annualised_capex = capex * global.wacc / (1 - (1 + global.wacc)**(-lifetime)); // M€/t/h
+
+    yield = 0.92;
+    input_capacity = 1/6; // MW/MWh
+    output_capacity = 1/6; // MW/MWh 
+    daily_loss = 0.0; // % of storage capacity
+#VARIABLES
+    internal: capacity; // CO2t/hour
+
+    external: storage[T]; // MWh
+    external: input[T]; // MWh
+    external: output[T]; // MWh
+#CONSTRAINTS
+    capacity >= 0;
+    storage[t] >= 0;
+    input[t] >= 0;
+    output[t] >= 0;
+
+    storage[t] <= capacity;
+    input[t] <= input_capacity * capacity;
+    output[t] <= output_capacity * capacity;
+
+    storage[t] == (storage[t-1] * (1 - daily_loss/24)) + input[t] * yield - output[t] * yield;
+    storage[0] == 0;
+#OBJECTIVES
+    min fix_cost: global.number_years_horizon * (annualised_capex + fom) * capacity;     // M€
+    min var_cost: vom * input[t]; 

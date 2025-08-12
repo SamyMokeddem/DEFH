@@ -1,0 +1,73 @@
+#NODE Transmission
+#PARAMETERS
+    // connexion fee for 125MW
+    max_capacity = 125.0; // MW
+    grid_connection_fee = 0.02371 + 0.0097 + 0.02154 + 0.13748;
+    fom = 0.00677 + 0.00407 + 0.00215 + 0.01513;  // MEur/MWe/year
+
+    electricity_price = import "../Data/day_ahead_prices.csv";
+    month_index = import "../Data/month_index.csv";     
+    
+    margin = 10e-6; // €/MWh
+    beta1 = 0.9195e-6; // grid_management in €/MWh
+    beta2 = 0.3706e-6; //market_integration in €/MWh
+
+    alpha1 = 209e-6; // €/MWh
+    alpha2 = 5295e-6; // €/MWh
+    alpha3 = 4506.0e-6; // €/MWh
+
+    #NODE PV = import PV from "../RE_node/PV.gboml";
+    #NODE PV_Tracker = import PV_Tracker from "../RE_node/PV.gboml";
+    #NODE Wind_Onshore = import Wind_Onshore from "../RE_node/Wind.gboml";
+
+    #NODE Li_ion_battery = import Li_ion_battery from "../RE_node/Battery.gboml";
+    #NODE NaS_battery = import NaS_battery from "../RE_node/Battery.gboml";
+    
+#VARIABLES
+    internal: capacity; // MW - reference flow for sizing is electricity
+    internal: month_peak[12]; // MWh
+
+    external: electricity_RE[T]; // MWh/h
+    external: electricity_from_grid[T]; // MWh/h
+    external: electricity_to_hub[T]; // MWh/h
+
+    external: PV_electricity[T] <- PV.electricity[T]; // MWh/h
+    external: PV_tracker_electricity[T] <- PV_Tracker.electricity[T]; // MWh/h
+
+    external: wind_onshore_electricity[T] <- Wind_Onshore.electricity[T]; // MWh/h
+
+    external: li_ion_in[T] <- Li_ion_battery.input[T]; // MWh
+    external: li_ion_out[T] <- Li_ion_battery.output[T]; // MWh
+    external: NaS_in[T] <- NaS_battery.input[T]; // MWh
+    external: NaS_out[T] <- NaS_battery.output[T]; // MWh
+#CONSTRAINTS
+    capacity >= 0;
+    capacity <= max_capacity;
+    electricity_RE[t] >= 0;
+    electricity_to_hub[t] >= 0;
+    electricity_from_grid[t] >= 0;
+    
+    month_peak[0] >= electricity_from_grid[i] for i in [month_index[0]:month_index[1]];
+    month_peak[1] >= electricity_from_grid[i] for i in [month_index[1]:month_index[2]];
+    month_peak[2] >= electricity_from_grid[i] for i in [month_index[2]:month_index[3]];
+    month_peak[3] >= electricity_from_grid[i] for i in [month_index[3]:month_index[4]];
+    month_peak[4] >= electricity_from_grid[i] for i in [month_index[4]:month_index[5]];
+    month_peak[5] >= electricity_from_grid[i] for i in [month_index[5]:month_index[6]];
+    month_peak[6] >= electricity_from_grid[i] for i in [month_index[6]:month_index[7]];
+    month_peak[7] >= electricity_from_grid[i] for i in [month_index[7]:month_index[8]];
+    month_peak[8] >= electricity_from_grid[i] for i in [month_index[8]:month_index[9]];
+    month_peak[9] >= electricity_from_grid[i] for i in [month_index[9]:month_index[10]];
+    month_peak[10] >= electricity_from_grid[i] for i in [month_index[10]:month_index[11]];
+    month_peak[11] >= electricity_from_grid[i] for i in [month_index[11]:month_index[12]];
+
+    electricity_from_grid[t] <= capacity;
+
+    electricity_from_grid[t] <= max_capacity;
+
+    electricity_RE[t] + NaS_in[t] + li_ion_in[t] == PV_electricity[t] + PV_tracker_electricity[t] + wind_onshore_electricity[t];
+
+    electricity_to_hub[t] == electricity_RE[t] + li_ion_out[t] + electricity_from_grid[t] + NaS_out[t];
+
+#OBJECTIVES
+    min fix_cost: fom + grid_connection_fee + (alpha2 + alpha3) * capacity + alpha1 * sum(month_peak[i] for i in [0:11]); // M€
+    min var_cost: electricity_from_grid[t] * (electricity_price[t] + margin + beta1 + beta2);

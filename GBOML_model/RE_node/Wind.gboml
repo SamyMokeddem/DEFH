@@ -1,0 +1,43 @@
+#NODE Wind_Onshore
+#PARAMETERS
+    full_capex = 1.15; // MEur/MWe
+    lifetime = 30.0; // years
+    annualised_capex = full_capex * global.wacc * (1 + global.wacc)**lifetime / ((1 + global.wacc)**lifetime - 1); // MEur/MWe/year
+    fom = 16663e-6; // €/MWe/year
+    vom = 1.98e-6; // €/MWh
+    load_factor = import "../Data/load_profile_onshore.csv";
+#VARIABLES
+    internal: capacity; // MW - reference flow for sizing is electricity
+    external: electricity[T]; // MWh/h
+    external: curtaillment[T]; // MWh/h
+#CONSTRAINTS
+    capacity >= 0;
+    electricity[t] >= 0;
+    curtaillment[t] >= 0;
+
+    electricity[t] + curtaillment[t] == load_factor[t] * capacity;
+#OBJECTIVES
+    min fix_cost: global.number_years_horizon * (annualised_capex + fom) * capacity;
+    min var_cost: vom * electricity[t]; // €/MWh
+
+#NODE Wind_Offshore
+#PARAMETERS
+    full_capex = 1.8; // MEur/MWe
+    lifetime = 30.0; // years
+    annualised_capex = full_capex * global.wacc * (1 + global.wacc)**lifetime / ((1 + global.wacc)**lifetime - 1); // MEur/MWe/year
+    fom = 39000e-6; // €/MWe/year
+    vom = 3.89e-6; // €/MWh
+    load_factor = import "../Data/load_profile_offshore.csv";
+#VARIABLES
+    internal: capacity; // MW - reference flow for sizing is electricity
+    external: electricity[T]; // MWh/h
+    external: curtaillment[T]; // MWh/h
+#CONSTRAINTS
+    capacity >= 0;
+    electricity[t] >= 0;
+    curtaillment[t] >= 0;
+
+    electricity[t] + curtaillment[t] == load_factor[t] * capacity;
+#OBJECTIVES
+    min fix_cost: global.number_years_horizon * (annualised_capex + fom) * capacity;
+    min var_cost: vom * electricity[t]; // €/MWh

@@ -1,0 +1,97 @@
+#NODE H2_tank
+#PARAMETERS
+    capex = 0.048; // M€/MWH
+    fom = 531.7e-6;  // M€/MW/h
+    vom = 0e-6; // M€/tCO2
+    lifetime = 30; // years
+    annualised_capex = capex * global.wacc / (1 - (1 + global.wacc)**(-lifetime)); // M€/t/h
+
+    yield = 0.89;
+    input_capacity = 0.09/16.7; // MW/MWh
+    daily_loss = 0.; // % of storage capacity
+    electricity_conversion = 0.1/16.7;  // MWhe/MWh
+    electricity_output = 0.01; // % of output
+#VARIABLES
+    internal: capacity; // CO2t/hour
+    external: electricity[T]; // MWh/h
+    external: storage[T]; // MWh
+    external: input[T]; // MWh
+    external: output[T]; // MWh
+#CONSTRAINTS
+    capacity >= 0;
+    storage[t] >= 0;
+    input[t] >= 0;
+    output[t] >= 0;
+
+    storage[t] <= capacity;
+    input[t] <= input_capacity * capacity;
+
+    electricity[t] == electricity_conversion * input[t] + electricity_output * output[t];
+    storage[t] == (storage[t-1] * (1 - daily_loss/24)) + input[t] * yield - output[t] * yield;
+    storage[0] == 0;
+#OBJECTIVES
+    min fix_cost: global.number_years_horizon * (annualised_capex + fom) * capacity;     // M€
+    min var_cost: vom * input[t]; 
+
+#NODE CO2_liquefaction
+#PARAMETERS
+    capex = 1.33; // M€/MWH
+    fom = 0.05;  // M€/MW/h
+    vom = 0e-6; // M€/tCO2
+    lifetime = 20; // years
+    annualised_capex = capex * global.wacc / (1 - (1 + global.wacc)**(-lifetime)); // M€/t/h
+
+    electricity_conversion = 0.137;  // MWh/tCO2
+    heat_conversion = 0.341; // Mwh/tCO2
+#VARIABLES
+    internal: capacity; // CO2t/hour
+
+    external: electricity[T]; // MWh/h
+    external: heat[T]; // MWh/h
+
+    external: input[T]; // MWh
+    external: output[T]; // MWh
+#CONSTRAINTS
+    capacity >= 0;
+    electricity[t] >= 0;
+    heat[t] >= 0;
+    input[t] >= 0;
+    output[t] >= 0;
+
+    input[t] <= capacity;
+
+    electricity[t] == electricity_conversion * input[t];
+    heat[t] == heat_conversion * input[t];
+    output[t] == input[t];
+
+#OBJECTIVES
+    min fix_cost: global.number_years_horizon * (annualised_capex + fom) * capacity;     // M€
+    min var_cost: vom * input[t]; 
+
+#NODE CO2_tank
+#PARAMETERS
+    capex = 3800e-6; // M€/MWH
+    fom = 114e-6;  // M€/MW/h
+    vom = 0e-6; // M€/tCO2
+    lifetime = 30; // years
+    annualised_capex = capex * global.wacc / (1 - (1 + global.wacc)**(-lifetime)); // M€/t/h
+    daily_loss = 0.; // % of storage capacity
+    yield = 0.995;
+#VARIABLES
+    internal: capacity; // CO2t/hour
+    external: storage[T]; // MWh
+    external: input[T]; // MWh
+    external: output[T]; // MWh
+#CONSTRAINTS
+    capacity >= 0;
+    storage[t] >= 0;
+    input[t] >= 0;
+    output[t] >= 0;
+
+    storage[t] <= capacity;
+
+    storage[t] == (storage[t-1] * (1 - daily_loss/24)) + input[t] * yield - output[t] * yield;
+    storage[0] == 0;
+#OBJECTIVES
+    min fix_cost: global.number_years_horizon * (annualised_capex + fom) * capacity;     // M€
+    min var_cost: vom * input[t]; 

@@ -1,0 +1,45 @@
+#NODE PCC
+#PARAMETERS
+    capex = 2.5; // M€/t/h
+    fom = 0.08;  // M€/t/h
+    vom = 2.5*0.000001; // M€/tCO2
+    lifetime = 25; // years
+    electricity_conversion = 0.022;  // MWh/tCO2
+    heat_conversion = 0.72; // Mwh/tCO2
+    heat_recoverable = 1.52; // Mwh/tCO2
+    co2_capture_yield = 0.9; // % of CO2 input that is captured
+    annualised_capex = capex * global.wacc / (1 - (1 + global.wacc)**(-lifetime)); // M€/t/h
+
+#VARIABLES
+    internal: capacity; // CO2t/hour
+    internal: fix_cost; // M€
+    internal: var_cost;
+    external: co2_input[T]; // CO2t/hour
+    external: co2_released[T]; // CO2t/hour
+    external: co2_captured[T]; // CO2t/hour
+    external: heat_demand[T]; // MWh/h
+    external: heat_in[T]; // MWh/h
+    external: heat_out[T]; // MWh/h
+    external: electricity[T]; // MWh/h
+    external: heating_electricity[T];
+
+#CONSTRAINTS
+    capacity >= 0;
+    co2_captured[t] >= 0;
+    co2_released[t] >= 0;
+    
+    co2_captured[t] <= co2_capture_yield * co2_input[t];
+    co2_input[t] == co2_released[t] + co2_captured[t];
+    co2_captured[t] <= capacity;
+    co2_released[t] == (1 - co2_capture_yield) * co2_input[t];
+
+    electricity[t] >= 0;
+    heating_electricity[t] >= 0;
+    electricity[t] == electricity_conversion * co2_captured[t] + heating_electricity[t];
+    heat_demand[t] == heat_conversion * co2_captured[t];
+    heat_demand[t] == heat_in[t] + heating_electricity[t];
+    heat_out[t] == heat_recoverable * co2_input[t];
+
+#OBJECTIVES
+    min fix_cost: global.number_years_horizon * (annualised_capex + fom) * capacity;     // M€
+    min var_cost: vom * co2_captured[t];                             // M€

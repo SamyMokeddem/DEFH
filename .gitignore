@@ -1,0 +1,14 @@
+Data/**
+Diagram/**
+e-kerosene paper/**
+Analysis_results/**
+GBOML_results/**
+Analysis_code/.snakemake/**
+Analysis_code/gurobi.log
+Analysis_code/directory
+Analysis_code/Ensure
+Analysis_code/exists
+Analysis_code/__pycache__/**
+Littérature rievew/**
+GBOML_model/prompt/**
+Feedback/**

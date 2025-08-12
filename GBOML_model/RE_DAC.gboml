@@ -1,0 +1,50 @@
+#TIMEHORIZON T = 8760;
+
+#GLOBAL
+    wacc = 0.07;
+    number_years_horizon = T/8760;
+    co2_price = 0.000000;
+    o2_price = 0.000000;
+    heat_price = 0.000000;
+    FT_liq_price = 0.000229;
+    FT_liq_qt = 0.000000;
+
+
+#NODE Factory = import Factory from "Prod_node/Factory.gboml";
+#NODE Sink = import Sink from "Prod_node/Sink.gboml";
+#NODE DAC = import DAC_liq from "Prod_node/DAC.gboml";
+#NODE FT_Treatment = import FT_Treatment from "Prod_node/FT_Treatment.gboml";
+#NODE AEC = import ELECTROLYSER_AEC from "Prod_node/Electrolyser.gboml";
+#NODE PEMEC = import ELECTROLYSER_PEMEC from "Prod_node/Electrolyser.gboml";
+#NODE District = import District from "HeatReuse/District.gboml";
+#NODE Transmission = import Transmission from "Transmission/Transmission_RE_onshore.gboml";
+#NODE H2_tank = import H2_tank from "RE_node/Storage.gboml";
+#NODE CO2_liquefaction = import CO2_liquefaction from "RE_node/Storage.gboml";
+#NODE CO2_tank = import CO2_tank from "RE_node/Storage.gboml";
+
+#HYPEREDGE CO2_flows
+#CONSTRAINTS
+    DAC.co2_captured[t] <= 9;
+    FT_Treatment.co2_input[t] + CO2_liquefaction.input[t] == DAC.co2_captured[t] + CO2_tank.output[t]; 
+    CO2_liquefaction.output[t] == CO2_tank.input[t];
+
+#HYPEREDGE H2_flows
+#CONSTRAINTS
+    FT_Treatment.H2[t] + H2_tank.input[t] == AEC.hydrogen[t] + PEMEC.hydrogen[t] + H2_tank.output[t];
+#HYPEREDGE heats_flow
+#CONSTRAINTS
+    FT_Treatment.heat_to_PCC[t] == 0;
+    District.heat_in[t] + Sink.heat_in[t] == FT_Treatment.heat_to_District[t] + AEC.heat_out[t] + PEMEC.heat_out[t] + DAC.heat_out[t] + CO2_liquefaction.heat[t];
+
+#HYPEREDGE electricity_flow
+#CONSTRAINTS
+    Transmission.electricity_to_hub[t] == AEC.electricity[t] + PEMEC.electricity[t] + DAC.electricity[t] + FT_Treatment.electricity[t] + H2_tank.electricity[t] + CO2_liquefaction.electricity[t];
+
+
+
+
+    
+
+    
+    
+

@@ -1,0 +1,12 @@
+#NODE Sink
+#PARAMETERS
+    
+#VARIABLES
+    external: heat_in[T];
+    external: co2_in[T];
+#CONSTRAINTS
+    heat_in[t] >= 0;
+    co2_in[t] >= 0;
+
+// #OBJECTIVES
+//     min co2_cost: co2_in[t] * global.co2_price;

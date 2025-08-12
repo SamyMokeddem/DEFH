@@ -1,0 +1,7 @@
+#NODE Factory
+#PARAMETERS
+    maxproduction = 10; //tc02/hour
+#VARIABLES
+    external: co2_produced[T];
+#CONSTRAINTS
+    co2_produced[t] == maxproduction;

@@ -1,0 +1,9 @@
+#NODE District
+#VARIABLES
+    internal: capacity; // CO2t/hour
+    external: heat_in[T]; // MWh/hour
+#CONSTRAINTS
+    heat_in[t] <= capacity;
+    heat_in[t] >= 0;
+#OBJECTIVES
+    max profit: heat_in[t] * global.heat_price; // M€

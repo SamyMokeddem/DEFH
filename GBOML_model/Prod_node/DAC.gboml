@@ -1,0 +1,61 @@
+#NODE DAC_solid
+#PARAMETERS
+    capex = 3; // M€/t/h
+    fom = 0.12;  // M€/t/h
+    vom = 0; // M€/tCO2
+    lifetime = 25; // years
+    electricity_conversion = 1.725;  // MWh/tCO2
+    recoverable_heat = 1;  // MWh/tCO2
+    annualised_capex = capex * global.wacc / (1 - (1 + global.wacc)**(-lifetime)); // M€/t/h
+
+#VARIABLES
+    internal: capacity; // CO2t/hour
+    external: heat_out[T]; // MWh/h
+    external: electricity[T]; // MWh/h
+    external: co2_captured[T]; // CO2t/h
+
+#CONSTRAINTS
+    capacity >= 0;
+    co2_captured[t] >= 0;
+    electricity[t] >= 0;
+
+    co2_captured[t] <= capacity;
+    co2_captured[t] == electricity[t] / electricity_conversion;
+
+    heat_out[t] == recoverable_heat * co2_captured[t];
+
+#OBJECTIVES
+    min fix_cost: global.number_years_horizon * (annualised_capex + fom) * capacity;     // M€
+    min var_cost: vom * co2_captured[t];                             // M€
+
+
+#NODE DAC_liq
+#PARAMETERS
+    capex = 2.7; // M€/t/h
+    fom = 0.1;  // M€/t/h
+    vom = 5*0.000001; // M€/tCO2
+    lifetime = 30; // years
+    electricity_conversion = 1.385;  // MWh/tCO2
+    recoverable_heat = 0.296;  // MWh/tCO2
+    annualised_capex = capex * global.wacc / (1 - (1 + global.wacc)**(-lifetime)); // M€/t/h
+
+#VARIABLES
+    internal: capacity; // CO2t/hour
+    external: heat_out[T]; // MWh/h
+    external: electricity[T]; // MWh/h
+    external: co2_captured[T]; // CO2t/h
+
+#CONSTRAINTS
+    capacity >= 0;
+    co2_captured[t] >= 0;
+    electricity[t] >= 0;
+
+    co2_captured[t] <= capacity;
+    co2_captured[t] == electricity[t] / electricity_conversion;
+
+    heat_out[t] == recoverable_heat * co2_captured[t];
+
+#OBJECTIVES
+    min fix_cost: global.number_years_horizon * (annualised_capex + fom) * capacity;     // M€
+    min var_cost: vom * co2_captured[t];                             // M€
+    

@@ -1,0 +1,43 @@
+#NODE PV
+#PARAMETERS
+    full_capex = 0.38; // MEur/MWe
+    lifetime = 40.0; // years
+    annualised_capex = full_capex * global.wacc * (1 + global.wacc)**lifetime / ((1 + global.wacc)**lifetime - 1); // MEur/MWe/year
+    fom = 9500e-6; // €/MWe/year
+    vom = 0e-6; // €/MWh
+    load_factor = import "../Data/load_profile_pv.csv";
+#VARIABLES
+    internal: capacity; // MW - reference flow for sizing is electricity
+    external: electricity[T]; // MWh/h
+    external: curtaillment[T]; // MWh/h
+#CONSTRAINTS
+    capacity >= 0;
+    electricity[t] >= 0;
+    curtaillment[t] >= 0;
+
+    electricity[t] + curtaillment[t] == load_factor[t] * capacity;
+#OBJECTIVES
+    min fix_cost: global.number_years_horizon * (annualised_capex + fom) * capacity;
+    min var_cost: vom * electricity[t]; // €/MWh
+
+#NODE PV_Tracker
+#PARAMETERS
+    full_capex = 0.45; // MEur/MWe
+    lifetime = 40.0; // years
+    annualised_capex = full_capex * global.wacc * (1 + global.wacc)**lifetime / ((1 + global.wacc)**lifetime - 1); // MEur/MWe/year
+    fom = 10400e-6; // €/MWe/year
+    vom = 0e-6; // €/MWh
+    load_factor = import "../Data/load_profile_pv_tracker.csv";
+#VARIABLES
+    internal: capacity; // MW - reference flow for sizing is electricity
+    external: electricity[T]; // MWh/h
+    external: curtaillment[T]; // MWh/h
+#CONSTRAINTS
+    capacity >= 0;
+    electricity[t] >= 0;
+    curtaillment[t] >= 0;
+
+    electricity[t] + curtaillment[t] == load_factor[t] * capacity;
+#OBJECTIVES
+    min fix_cost: global.number_years_horizon * (annualised_capex + fom) * capacity;
+    min var_cost: vom * electricity[t]; // €/MWh

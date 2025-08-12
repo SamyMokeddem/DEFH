@@ -1,0 +1,327 @@
+import os, glob
+from sensitivity import Sensitivity, plot_1D_multi, plot_viability
+import pickle
+
+task_nb = 16
+project = "Paper"
+output_dir = f"../Analysis_results/{project}/sensitivity"
+
+scenario_list = ["PCC", "DAC", "PCC_ETS", "O2", "Heat"]
+scnenario_list_CO2 = ["PCC", "O2", "Heat"]
+
+if "compute" in config.keys():
+    for f in glob.glob(f"../Analysis_results/{project}/sensitivity/compute/*"):
+        os.remove(f)
+
+rule all:
+    input:
+        output_dir + f"/sens_scenario_price_multi.pdf",
+        output_dir + f"/sens_scenario_qt_mean_multi.pdf",
+        output_dir + f"/sens_scenario_qt_marg_multi.pdf",
+        output_dir + f"/sens_scenario_CO2_multi.pdf",
+        output_dir + f"/sens_FT_price_viability.pdf"
+
+
+rule decompose_task_1D_DAC:
+    output:
+        expand(output_dir + "/compute/task_1D_DAC_{sens_type}_{task_id}.pkl", task_id=range(task_nb), sens_type=["FT_price", "FT_qt", "CO2_price"]),
+    run:
+        params_DAC = {"o2_price": 0, 'co2_price': 0, 'heat_price': 0}
+
+        sensitivity_DAC = Sensitivity(project, name="1D_DAC_FT_price", GBOML_model="RE_DAC" ,sens_type="1D_FT_price", nb_task=task_nb, lowx=100, highx=275, stepx=176)
+        sensitivity_DAC.task_decomposition1D()
+        sensitivity_DAC.save_task()
+
+        sensitivity_DAC = Sensitivity(project, name="1D_DAC_FT_qt", GBOML_model="RE_DAC" ,sens_type="1D_FT_qt", nb_task=task_nb, lowx=19900, highx=254900, stepx=236)
+        sensitivity_DAC.task_decomposition1D()
+        sensitivity_DAC.save_task()
+
+        sensitivity_DAC = Sensitivity(project, name="1D_DAC_CO2_price", GBOML_model="RE_DAC" ,sens_type="1D_CO2_price", nb_task=task_nb, lowx=200, highx=800, stepx=121, params=params_DAC)
+        sensitivity_DAC.task_decomposition1D()
+        sensitivity_DAC.save_task()
+
+rule decompose_task_1D_PCC:
+    output:
+        expand(output_dir + "/compute/task_1D_PCC_{sens_type}_{task_id}.pkl", task_id=range(task_nb), sens_type=["FT_price", "FT_qt", "CO2_price"]),
+    run:
+        params_PCC = {"o2_price": 0, 'co2_price': 0, 'heat_price': 0}
+
+        sensitivity_PCC = Sensitivity(project, name="1D_PCC_FT_price", GBOML_model="RE_onshore" ,sens_type="1D_FT_price", nb_task=task_nb, lowx=100, highx=275, stepx=176, params=params_PCC)
+        sensitivity_PCC.task_decomposition1D()
+        sensitivity_PCC.save_task()
+
+        sensitivity_PCC = Sensitivity(project, name="1D_PCC_FT_qt", GBOML_model="RE_onshore" ,sens_type="1D_FT_qt", nb_task=task_nb, lowx=19900, highx=254900, stepx=236, params=params_PCC)
+        sensitivity_PCC.task_decomposition1D()
+        sensitivity_PCC.save_task()
+
+        sensitivity_PCC = Sensitivity(project, name="1D_PCC_CO2_price", GBOML_model="RE_onshore" ,sens_type="1D_CO2_price", nb_task=task_nb, lowx=200, highx=800, stepx=121, params=params_PCC)
+        sensitivity_PCC.task_decomposition1D()
+        sensitivity_PCC.save_task()
+
+rule decompose_task_1D_PCC_ETS:
+    output:
+        expand(output_dir + "/compute/task_1D_PCC_ETS_{sens_type}_{task_id}.pkl", task_id=range(task_nb), sens_type=["FT_price", "FT_qt"]),
+    run:
+        params_CO2 = {"o2_price": 0, 'co2_price': 80, 'heat_price': 0}
+
+        sensitivity_DAC_ETS = Sensitivity(project, name="1D_PCC_ETS_FT_price", GBOML_model="RE_onshore" ,sens_type="1D_FT_price", nb_task=task_nb, lowx=100, highx=275, stepx=176, params=params_CO2)
+        sensitivity_DAC_ETS.task_decomposition1D()
+        sensitivity_DAC_ETS.save_task()
+
+        sensitivity_DAC_ETS = Sensitivity(project, name="1D_PCC_ETS_FT_qt", GBOML_model="RE_onshore" ,sens_type="1D_FT_qt", nb_task=task_nb, lowx=19900, highx=254900, stepx=236, params=params_CO2)
+        sensitivity_DAC_ETS.task_decomposition1D()
+        sensitivity_DAC_ETS.save_task()
+
+rule decompose_task_1D_O2:
+    output:
+        expand(output_dir + "/compute/task_1D_O2_{sens_type}_{task_id}.pkl", task_id=range(task_nb), sens_type=["FT_price", "FT_qt", "CO2_price"]),
+    run:
+        params_O2 = {"o2_price": 40, 'co2_price': 80, 'heat_price': 0}
+
+        sensitivity_O2 = Sensitivity(project, name="1D_O2_FT_price", GBOML_model="RE_onshore" ,sens_type="1D_FT_price", nb_task=task_nb, lowx=100, highx=275, stepx=176, params=params_O2)
+        sensitivity_O2.task_decomposition1D()
+        sensitivity_O2.save_task()
+
+        sensitivity_O2 = Sensitivity(project, name="1D_O2_FT_qt", GBOML_model="RE_onshore" ,sens_type="1D_FT_qt", nb_task=task_nb, lowx=19900, highx=254900, stepx=236, params=params_O2)
+        sensitivity_O2.task_decomposition1D()
+        sensitivity_O2.save_task()
+
+        sensitivity_O2 = Sensitivity(project, name="1D_O2_CO2_price", GBOML_model="RE_onshore" ,sens_type="1D_CO2_price", nb_task=task_nb, lowx=200, highx=800, stepx=121, params=params_O2)
+        sensitivity_O2.task_decomposition1D()
+        sensitivity_O2.save_task()
+
+
+rule decompose_task_1D_OG:
+    output:
+        expand(output_dir + "/compute/task_1D_OG_{sens_type}_{task_id}.pkl", task_id=range(task_nb), sens_type=["FT_price", "FT_qt", "CO2_price"]),
+    run:
+        params_OG = {"o2_price": 0, 'co2_price': 80, 'heat_price': 0}
+        
+        sensitivity_DAC = Sensitivity(project, name="1D_OG_FT_price", GBOML_model="RE_onshore_OG" ,sens_type="1D_FT_price", nb_task=task_nb, lowx=100, highx=275, stepx=126, params=params_OG)
+        sensitivity_DAC.task_decomposition1D()
+        sensitivity_DAC.save_task()
+
+        sensitivity_DAC = Sensitivity(project, name="1D_OG_FT_qt", GBOML_model="RE_onshore_OG" ,sens_type="1D_FT_qt", nb_task=task_nb, lowx=19900, highx=254900, stepx=236, params=params_OG)
+        sensitivity_DAC.task_decomposition1D()
+        sensitivity_DAC.save_task()
+
+        sensitivity_DAC = Sensitivity(project, name="1D_OG_CO2_price", GBOML_model="RE_onshore_OG" ,sens_type="1D_CO2_price", nb_task=task_nb, lowx=200, highx=800, stepx=121, params=params_OG)
+        sensitivity_DAC.task_decomposition1D()
+        sensitivity_DAC.save_task()
+
+rule decompose_task_1D_Heat:
+    output:
+        expand(output_dir + "/compute/task_1D_Heat_{sens_type}_{task_id}.pkl", task_id=range(task_nb), sens_type=["FT_price", "FT_qt", "CO2_price"]),
+    run:
+        params_Heat = {"o2_price": 40, 'co2_price': 80, 'heat_price': 40}
+
+        sensitivity_Heat = Sensitivity(project, name="1D_Heat_FT_price", GBOML_model="RE_onshore" ,sens_type="1D_FT_price", nb_task=task_nb, lowx=100, highx=275, stepx=176, params=params_Heat)
+        sensitivity_Heat.task_decomposition1D()
+        sensitivity_Heat.save_task()
+
+        sensitivity_Heat = Sensitivity(project, name="1D_Heat_FT_qt", GBOML_model="RE_onshore" ,sens_type="1D_FT_qt", nb_task=task_nb, lowx=19900, highx=254900, stepx=236, params=params_Heat)
+        sensitivity_Heat.task_decomposition1D()
+        sensitivity_Heat.save_task()
+
+        sensitivity_Heat = Sensitivity(project, name="1D_Heat_CO2_price", GBOML_model="RE_onshore" ,sens_type="1D_CO2_price", nb_task=task_nb, lowx=200, highx=800, stepx=121, params=params_Heat)
+        sensitivity_Heat.task_decomposition1D()
+        sensitivity_Heat.save_task()
+    
+rule run_task_1D_FT_price:
+    input:
+        output_dir + "/compute/task_1D_{scenario}_FT_price_{task_id}.pkl",
+    output:
+        output_dir + "/compute/sens_1D_{scenario}_FT_price_res{task_id}.npy",
+    params:
+        task_id = lambda wildcards: wildcards.task_id,
+        scenario = lambda wildcards: wildcards.scenario,
+    run:
+        task = pickle.load(open(f"../Analysis_results/{project}/sensitivity/compute/task_1D_{wildcards.scenario}_FT_price_{wildcards.task_id}.pkl", "rb"))
+        task.sens_1D_FT_price()
+
+rule run_task_1D_FT_qt:
+    input:
+        output_dir + "/compute/task_1D_{scenario}_FT_qt_{task_id}.pkl",
+    output:
+        output_dir + "/compute/sens_1D_{scenario}_FT_qt_mean_res{task_id}.npy",
+        output_dir + "/compute/sens_1D_{scenario}_FT_qt_marg_res{task_id}.npy",
+    params:
+        task_id = lambda wildcards: wildcards.task_id,
+        scenario = lambda wildcards: wildcards.scenario,
+    run:
+        task = pickle.load(open(f"../Analysis_results/{project}/sensitivity/compute/task_1D_{wildcards.scenario}_FT_qt_{wildcards.task_id}.pkl", "rb"))
+        task.sens_1D_FT_qt()
+
+rule run_task_1D_CO2_price:
+    input:
+        output_dir + "/compute/task_1D_{scenario}_CO2_price_{task_id}.pkl",
+    output:
+        output_dir + "/compute/sens_1D_{scenario}_CO2_price_res{task_id}.npy",
+    params:
+        task_id = lambda wildcards: wildcards.task_id,
+        scenario = lambda wildcards: wildcards.scenario,
+    run:
+        task = pickle.load(open(f"../Analysis_results/{project}/sensitivity/compute/task_1D_{wildcards.scenario}_CO2_price_{wildcards.task_id}.pkl", "rb"))
+        task.sens_1D_CO2_price()
+
+rule decompose_tasks_2D_price:
+    output:
+        expand(output_dir + f"/compute/task_FT_price" + "_{task_id}.pkl", task_id=range(task_nb)),
+        output_dir + "/compute/sens_FT_price.pkl",
+    run:
+        sens = Sensitivity(scenario=project, name="FT_price", sens_type="FT_price", nb_task=task_nb, lowx=140, highx=250, stepx=111, lowy=0, highy=40, stepy=5)
+        sens.save_task()
+
+rule run_task_2D_price:
+    input:
+        output_dir + f"/compute/task_FT_price" + "_{task_id}.pkl"
+    output:
+        output_dir + f"/compute/sens_FT_price" + "_res{task_id}.npy"
+    params:
+        task_id = lambda wildcards: wildcards.task_id
+    run:
+        filename = f"FT_price_{params.task_id}"
+        task = pickle.load(open(f"../Analysis_results/{project}/sensitivity/compute/task_{filename}.pkl", "rb"))
+        task.sens_2D_FT_price()
+
+rule plot_results_2D_price:
+    input:
+        expand(output_dir + f"/compute/sens_FT_price" + "_res{task_id}.npy", task_id=range(task_nb)),
+    output:
+        output_dir + f"/sens_FT_price_viability.pdf",
+    run:
+        sens = pickle.load(open(f"../Analysis_results/{project}/sensitivity/compute/sens_FT_price.pkl", "rb"))
+        results, x, y = sens.regroup_results("sens_FT_profit", savename="FT_profit")
+        plot_viability(results, x, y, scenario=project, xlabel=r"FT Liquids Price [€/MWh$_{\text{LHV}}$]",
+             ylabel=r"Heat Price [€/MWh$_{\text{LHV}}$]", bar_label=r"Profit [€/MWh$_{\text{LHV}}$]", max=90, min=-10)
+        
+    
+rule regroup_results_1D:
+    input:
+        expand(output_dir + "/compute/sens_1D_{scenario}_FT_price_res{task_id}.npy", task_id=range(task_nb), scenario=scenario_list),
+        expand(output_dir + "/compute/sens_1D_{scenario}_FT_qt_mean_res{task_id}.npy", task_id=range(task_nb), scenario=scenario_list),
+        expand(output_dir + "/compute/sens_1D_{scenario}_FT_qt_marg_res{task_id}.npy", task_id=range(task_nb), scenario=scenario_list),
+        expand(output_dir + "/compute/sens_1D_{scenario}_CO2_price_res{task_id}.npy", task_id=range(task_nb), scenario=scnenario_list_CO2),
+    output:
+        expand(output_dir + "/sens_1D_{scenario}_FT_price_results.csv", scenario=scenario_list),
+        expand(output_dir + "/sens_1D_{scenario}_FT_qt_mean_results.csv", scenario=scenario_list),
+        expand(output_dir + "/sens_1D_{scenario}_FT_qt_marg_results.csv", scenario=scenario_list),
+        expand(output_dir + "/sens_1D_{scenario}_CO2_price_results.csv", scenario=scnenario_list_CO2),
+    run:
+        for scenario in scenario_list:
+            sensitivity_price = pickle.load(open(f"../Analysis_results/{project}/sensitivity/compute/sens_1D_{scenario}_FT_price.pkl", "rb"))
+            sensitivity_price.regroup_results(f"sens_1D_{scenario}_FT_price_res")
+            sensitivity_qt = pickle.load(open(f"../Analysis_results/{project}/sensitivity/compute/sens_1D_{scenario}_FT_qt.pkl", "rb"))
+            sensitivity_qt.regroup_results(f"sens_1D_{scenario}_FT_qt_mean_res", savename=f"1D_{scenario}_FT_qt_mean")
+            sensitivity_qt.regroup_results(f"sens_1D_{scenario}_FT_qt_marg_res", savename=f"1D_{scenario}_FT_qt_marg")
+        
+        for scenario in scnenario_list_CO2:
+            sensitivity_CO2 = pickle.load(open(f"../Analysis_results/{project}/sensitivity/compute/sens_1D_{scenario}_CO2_price.pkl", "rb"))
+            sensitivity_CO2.regroup_results(f"sens_1D_{scenario}_CO2_price_res", savename=f"1D_{scenario}_CO2_price")
+            
+
+rule plot_results_1D_price:
+    input:
+        expand(output_dir + "/sens_1D_{scenario}_FT_price_results.csv", scenario=scenario_list),
+    output:
+        output_dir + f"/sens_scenario_price_multi.pdf",
+    
+    run:
+        csv_list = [
+            "sens_1D_PCC_FT_price_results.csv",
+            "sens_1D_DAC_FT_price_results.csv",
+            "sens_1D_PCC_ETS_FT_price_results.csv",
+            "sens_1D_O2_FT_price_results.csv",
+            "sens_1D_Heat_FT_price_results.csv"
+        ]
+
+        style_list = ["-","-","-", "-", "-", "--", "--"]
+
+        for i in range(len(csv_list)):
+            csv_list[i] = f"../Analysis_results/{project}/sensitivity/" + csv_list[i]
+
+        label_list = [
+            "S1",
+            "S2",
+            "S3", 
+            "S4",  
+            "S5"
+            ]
+        plot_1D_multi(csv_list, label_list, style_list, project, "scenario_price", r"FT price [€/MWh$_{\text{LHV}}$]", r"FT produced [MWh$_{\text{LHV}}$]", 254910, scatter=True)
+
+rule plot_results_1D_qt:
+    input:
+        expand(output_dir + "/sens_1D_{scenario}_FT_qt_mean_results.csv", scenario=scenario_list),
+        expand(output_dir + "/sens_1D_{scenario}_FT_qt_marg_results.csv", scenario=scenario_list),
+    output:
+        output_dir + f"/sens_scenario_qt_mean_multi.pdf",
+        output_dir + f"/sens_scenario_qt_marg_multi.pdf",
+    run:
+        csv_list = [
+            "sens_1D_PCC_FT_qt_mean_results.csv",
+            "sens_1D_DAC_FT_qt_mean_results.csv",
+            "sens_1D_PCC_ETS_FT_qt_mean_results.csv",
+            "sens_1D_O2_FT_qt_mean_results.csv",
+            "sens_1D_Heat_FT_qt_mean_results.csv"
+        ]
+
+        style_list = ["-","-","-","-","-"]
+
+        for i in range(len(csv_list)):
+            csv_list[i] = f"../Analysis_results/{project}/sensitivity/" + csv_list[i]
+
+        label_list = [
+            "S1",
+            "S2",
+            "S3", 
+            "S4",  
+            "S5"
+            ]
+        plot_1D_multi(csv_list, label_list, style_list, project, "scenario_qt_mean", r"FT produced [MWh$_{\text{LHV}}$]", r"FT average price [€/MWh$_{\text{LHV}}$]", xlimit=254910, min_ind=False, min_cross=True)
+        plot_1D_multi(csv_list, label_list, style_list, project, "scenario_qt_mean_ind", r"FT produced [MWh$_{\text{LHV}}$]", r"FT average price [€/MWh$_{\text{LHV}}$]", xlimit=254910, min_ind=True)
+        csv_list = [
+            "sens_1D_PCC_FT_qt_marg_results.csv",
+            "sens_1D_DAC_FT_qt_marg_results.csv",
+            "sens_1D_PCC_ETS_FT_qt_marg_results.csv",
+            "sens_1D_O2_FT_qt_marg_results.csv",
+            "sens_1D_Heat_FT_qt_marg_results.csv"
+        ]
+
+        style_list = ["-","-","-","-","-",]
+
+        for i in range(len(csv_list)):
+            csv_list[i] = f"../Analysis_results/{project}/sensitivity/" + csv_list[i]
+
+        label_list = [
+            "S1",
+            "S2",
+            "S3", 
+            "S4",  
+            "S5"
+            ]
+        plot_1D_multi(csv_list, label_list, style_list, project, "scenario_qt_marg", r"FT produced [MWh$_{\text{LHV}}$]", r"FT marginal price [€/MWh$_{\text{LHV}}$]", xlimit=254910, ymax=(120, 300))
+
+
+rule plot_results_1D_CO2:
+    input:
+        expand(output_dir + "/sens_1D_{scenario}_CO2_price_results.csv", scenario=scnenario_list_CO2),
+    output:
+        output_dir + f"/sens_scenario_CO2_multi.pdf",
+    run:
+        csv_list = [
+            "sens_1D_PCC_CO2_price_results.csv",
+            "sens_1D_O2_CO2_price_results.csv",
+            "sens_1D_Heat_CO2_price_results.csv"
+        ]
+
+        style_list = ["-","-","-","-","-"]
+
+        for i in range(len(csv_list)):
+            csv_list[i] = f"../Analysis_results/{project}/sensitivity/" + csv_list[i]
+
+        label_list = [
+            "S3", 
+            "S4",  
+            "S5"
+            ]
+        plot_1D_multi(csv_list, label_list, style_list, project, "scenario_CO2", r"CO2 price [€/T$_{CO2}$]", r"FT produced [MWh$_{\text{LHV}}$]", ylimit=254910, scatter=True)

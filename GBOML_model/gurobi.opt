@@ -1,0 +1,5 @@
+Crossover 0
+method 2 
+barhomogeneous 1
+BarConvTol 1e-4
+NumericFocus 2

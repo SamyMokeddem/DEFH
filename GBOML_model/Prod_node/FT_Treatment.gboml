@@ -1,0 +1,61 @@
+#NODE FT_Treatment
+#PARAMETERS
+    capex = 1.701; // M€/MW
+    fom = 0.05 * capex;  // M€/t/year
+    vom = 0.0000045; // M/MWh
+    lifetime = 25; // years
+    recoverable_heat = 0.2; // MWh_out/MWh_in
+    CO2_conversion = 3.9; // tCO2/tFT_liq
+    FT_liq_energy = 12.61; // MWh/t
+    H2_conversion = 0.995; // MWH_H2/MWh_FT
+    H2_LHV = 33.3333; // MWh/t
+    electricity_conversion = 0.005; // MWH/MWh_FT
+    annualised_capex = capex * global.wacc / (1 - (1 + global.wacc)**(-lifetime)); // M€/t/h
+    minimal_load = 1; // % of capacity
+    FT_yield = 0.7; // % of input that is converted to FT liquids
+    carbon_efficiency = 0.75; // % of CO2 that is converted to FT liquids
+#VARIABLES
+    internal: capacity; // MWh output
+
+    external: output[T]; // MWh in all liquids output
+    external: co2_input[T]; // t/hour
+    external: electricity[T]; // t/hour
+    external: H2[T]; // t/hour
+    external: co2_converted[T]; // t/hour
+
+    external: heat[T]; // MWh
+    external: heat_to_District[T]; // MWh
+    external: heat_to_PCC[T]; // MWh
+    external: heat_to_SOEC[T]; // MWh
+    
+
+#CONSTRAINTS
+    output[t] >= 0;
+    capacity >= 0;
+    electricity[t] >= 0;
+    H2[t] >= 0;
+    co2_converted[t] >= 0;
+
+    heat[t] >= 0;
+    heat_to_District[t] >= 0;
+    heat_to_PCC[t] >= 0;
+    heat_to_SOEC[t] >= 0;
+
+    output[t] <= capacity;
+    output[t] >= minimal_load * capacity;
+
+    co2_input[t] == CO2_conversion * (output[t]/FT_liq_energy);
+    co2_converted[t] == carbon_efficiency * co2_input[t];
+
+    output[t] == FT_yield * (electricity[t] + H2[t] * H2_LHV);
+    H2[t] * H2_LHV == (H2_conversion/electricity_conversion) * electricity[t];
+    heat[t] == recoverable_heat * (electricity[t] + H2[t] * H2_LHV);
+    heat[t] == heat_to_District[t] + heat_to_PCC[t] + heat_to_SOEC[t];
+
+    FT_liq_qt: sum(output[i] for i in [0:T-1]) >= global.FT_liq_qt;
+
+#OBJECTIVES
+    min fix_cost: global.number_years_horizon * (annualised_capex + fom) * capacity;     // M€
+    min var_cost: vom * output[t];
+    max profit_FT: output[t] * global.FT_liq_price; 
+    max profit_CO2: co2_converted[t] * global.co2_price;
